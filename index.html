@@ -2,71 +2,92 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>العصر الحديث - النسخة المطورة</title>
-  <!-- ربط ملف التصميم -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>العصر الحديث — النسخة الفاخرة</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
-  <!-- الشريط العلوي للموارد والإعدادات -->
+  <!-- الشريط العلوي للموارد والتحكم -->
   <header class="top-bar">
+    <div class="brand-title">
+      <span class="crown">👑</span>
+      <div>
+        <h1>العصر الحديث</h1>
+        <small>إدارة الدول والحروب والمقاطعات</small>
+      </div>
+    </div>
+
     <div class="resources">
       <div class="res-box">📅 الدور: <span id="turn-val">1</span></div>
-      <div class="res-box">💰 الخزينة: <span id="gold-val">1000</span>$</div>
+      <div class="res-box">💰 الخزينة: <span id="gold-val">1200</span>$</div>
       <div class="res-box">⚔️ الجيش: <span id="army-val">0</span></div>
       <div class="res-box">👥 السكان: <span id="pop-val">0</span>M</div>
     </div>
 
     <div class="menu-controls">
       <select id="mode-select">
-        <option value="single">لعب فردي (ضد الذكاء الاصطناعي)</option>
-        <option value="coop">لعب مشترك (لاعبان في نفس الخريطة)</option>
+        <option value="single">🎮 لعب فردي (ضد الذكاء الاصطناعي)</option>
+        <option value="coop">👥 لعب مشترك (لاعبان في نفس الخريطة)</option>
       </select>
 
       <select id="era-select">
-        <option value="modern">خريطة العصر الحديث (فلسطين محررة)</option>
-        <option value="1914">خريطة 1914 (الحرب العالمية الأولى)</option>
+        <option value="modern">🌍 العصر الحديث (فلسطين بحدودها)</option>
+        <option value="1914">🏛️ خريطة 1914</option>
+        <option value="1939">⚔️ خريطة 1939</option>
       </select>
 
       <select id="lang-select">
-        <option value="ar">العربية</option>
-        <option value="en">English</option>
+        <option value="ar">🇪🇬 العربية</option>
+        <option value="en">🇬🇧 English</option>
       </select>
 
       <button id="next-turn-btn" class="btn-green">إنهاء الدور ⏭️</button>
-      <button id="reset-btn" class="btn-gray">بداية جديدة</button>
+      <button id="reset-btn" class="btn-gray">🔄 بداية جديدة</button>
     </div>
   </header>
 
   <!-- منطقة اللعب الرئيسية -->
   <main class="game-layout">
-    <!-- الخريطة -->
+    <!-- قسم الخريطة والبحث -->
     <section class="map-section">
       <div class="map-header">
         <h2 id="map-title">خريطة العالم</h2>
-        <span id="active-player-badge" class="badge">دور: اللاعب الأول 🟢</span>
+        <span id="active-player-badge" class="badge">دور: اللاعب الأول (أخضر) 🟢</span>
       </div>
+
+      <div class="map-tools">
+        <input type="text" id="search-country" placeholder="🔍 ابحث عن اسم الدولة..." />
+        <select id="filter-owner">
+          <option value="all">🌐 كل الدول</option>
+          <option value="mine">🟢 دولتي فقط</option>
+          <option value="enemy">🔴 الدول المنافسة</option>
+        </select>
+        <span id="countries-count" class="count-tag">0 دولة</span>
+      </div>
+
       <div id="world-map" class="world-grid"></div>
     </section>
 
-    <!-- لوحة التحكم بالدولة المختارة -->
+    <!-- لوحة التحكم والتفاصيل -->
     <aside class="control-panel">
-      <h3 id="country-name">اختر دولة من الخريطة</h3>
-      <div id="country-info" class="info-box">
-        اضغط على أي دولة لعرض سكانها، جيشها، مقاطعاتها، والقيود المفروضة عليها.
+      <div class="panel-header">
+        <h3 id="country-name">اختر دولة من الخريطة</h3>
       </div>
 
-      <!-- أزرار الإدارة والاحتلال والتقسيم -->
+      <div id="country-info" class="info-box">
+        اضغط على أي دولة لعرض عدد السكان، قوة الجيش، المقاطعات، القيود، وتوقع المعركة.
+      </div>
+
       <div id="actions-area" class="actions-grid"></div>
 
       <hr />
+
       <h4>📊 سجل الأحداث والتوقعات الذكية</h4>
       <div id="news-log" class="news-box"></div>
     </aside>
   </main>
 
-  <!-- ربط ملفات البيانات والبرمجة -->
   <script src="data.js"></script>
   <script src="game.js"></script>
 </body>

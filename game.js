@@ -1,4 +1,4 @@
-const STORAGE_KEY = "ma2_pro_save_v1";
+const STORAGE_KEY = "ma2_pro_save_v2";
 
 let gameState = {
   turn: 1,
@@ -27,7 +27,7 @@ function addLog(msgAr, msgEn) {
     turn: gameState.turn
   };
   gameState.logs.unshift(entry);
-  if (gameState.logs.length > 40) gameState.logs.pop();
+  if (gameState.logs.length > 50) gameState.logs.pop();
 }
 
 function saveProgress() {
@@ -38,11 +38,11 @@ function loadProgress() {
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved) {
     try {
-      gameState = JSON.parse(saved);
-      if (!gameState.countries || gameState.countries.length === 0) {
-        gameState.countries = cloneEraCountries(gameState.era || "modern");
+      const parsed = JSON.parse(saved);
+      if (parsed && Array.isArray(parsed.countries) && parsed.countries.length > 0) {
+        gameState = Object.assign({}, gameState, parsed);
+        return;
       }
-      return;
     } catch (e) {
       console.warn("Save corrupted, starting fresh.");
     }
@@ -52,17 +52,18 @@ function loadProgress() {
 
 function initNewGame(eraKey = "modern", mode = "single", keepLog = false) {
   gameState.turn = 1;
-  gameState.era = eraKey;
+  gameState.era = ERAS_DATA[eraKey] ? eraKey : "modern";
   gameState.mode = mode;
   gameState.activePlayer = "p1";
   gameState.gold = { p1: 1200, p2: 1200 };
   gameState.selectedId = null;
-  gameState.countries = cloneEraCountries(eraKey);
+  gameState.countries = cloneEraCountries(gameState.era);
+
   if (!keepLog) {
     gameState.logs = [];
     addLog(
-      `بدأت جولة جديدة في (${ERAS_DATA[eraKey].titleAr}). الحفظ التلقائي مفعل.`,
-      `New game started in (${ERAS_DATA[eraKey].titleEn}). Auto-save active.`
+      `بدأت جولة جديدة في (${ERAS_DATA[gameState.era].titleAr}). الحفظ التلقائي مفعل.`,
+      `New game started in (${ERAS_DATA[gameState.era].titleEn}). Auto-save active.`
     );
   }
   saveProgress();
@@ -119,18 +120,50 @@ function renderTopBar() {
   document.getElementById("next-turn-btn").textContent =
     gameState.lang === "ar" ? "إنهاء الدور ⏭️" : "Next Turn ⏭️";
   document.getElementById("reset-btn").textContent =
-    gameState.lang === "ar" ? "بداية جديدة" : "New Game";
+    gameState.lang === "ar" ? "🔄 بداية جديدة" : "🔄 New Game";
   document.getElementById("map-title").textContent =
     gameState.lang === "ar"
       ? ERAS_DATA[gameState.era].titleAr
       : ERAS_DATA[gameState.era].titleEn;
+
+  const searchInput = document.getElementById("search-country");
+  if (searchInput) {
+    searchInput.placeholder =
+      gameState.lang === "ar" ? "🔍 ابحث عن اسم الدولة..." : "🔍 Search country name...";
+  }
 }
 
 function renderMap() {
   const mapEl = document.getElementById("world-map");
+  const searchVal = (document.getElementById("search-country")?.value || "").trim().toLowerCase();
+  const filterVal = document.getElementById("filter-owner")?.value || "all";
+  const p = gameState.activePlayer;
+
   mapEl.innerHTML = "";
 
-  gameState.countries.forEach((c) => {
+  const filtered = gameState.countries.filter((c) => {
+    const matchesName =
+      c.nameAr.toLowerCase().includes(searchVal) || c.nameEn.toLowerCase().includes(searchVal);
+    if (!matchesName) return false;
+    if (filterVal === "mine") return c.owner === p;
+    if (filterVal === "enemy") return c.owner !== p;
+    return true;
+  });
+
+  const countEl = document.getElementById("countries-count");
+  if (countEl) {
+    countEl.textContent =
+      gameState.lang === "ar" ? `${filtered.length} دولة` : `${filtered.length} countries`;
+  }
+
+  if (filtered.length === 0) {
+    mapEl.innerHTML = `<div class="info-box">${
+      gameState.lang === "ar" ? "لا توجد دول مطابقة للبحث." : "No matching countries found."
+    }</div>`;
+    return;
+  }
+
+  filtered.forEach((c) => {
     const card = document.createElement("div");
     let ownerClass = "owner-ai";
     let statusText = gameState.lang === "ar" ? "🔴 ذكاء اصطناعي" : "🔴 AI Nation";
@@ -173,8 +206,8 @@ function renderPanel() {
     nameEl.textContent = gameState.lang === "ar" ? "اختر دولة من الخريطة" : "Select a Country";
     infoEl.textContent =
       gameState.lang === "ar"
-        ? "اضغط على أي دولة لعرض سكانها، جيشها، مقاطعاتها، والقيود المفروضة عليها."
-        : "Click any country to inspect population, army, provinces, and restrictions.";
+        ? "اضغط على أي دولة لعرض عدد السكان، قوة الجيش، المقاطعات، القيود، وتوقع المعركة."
+        : "Click any country to inspect population, army, provinces, rules, and battle forecast.";
     return;
   }
 
@@ -323,7 +356,7 @@ function attackCountry(targetId) {
     if (!confirm(warnMsg)) return;
   }
 
-  const roll = Math.random() * 0.25 + 0.88; // عامل عشوائي وتوقع
+  const roll = Math.random() * 0.25 + 0.88;
   if (myArmy * roll >= target.army) {
     target.owner = p;
     target.army = Math.max(8, Math.floor(target.army * 0.45));
@@ -351,11 +384,9 @@ function attackCountry(targetId) {
 function runAITurn() {
   gameState.countries.forEach((c) => {
     if (c.owner === "ai") {
-      // الذكاء الاصطناعي ينمي جيشه تدريجياً
       const gain = c.id === "germany" ? 3 : 6;
       c.army += gain;
 
-      // محاولة هجوم محدودة من الذكاء الاصطناعي إذا كان قوياً جداً
       if (c.army > 95 && Math.random() < 0.25) {
         const targets = gameState.countries.filter((t) => t.owner !== "ai");
         if (targets.length > 0) {
@@ -410,7 +441,6 @@ function handleNextTurn() {
     }
   }
 
-  // وضع اللعب الفردي ضد الذكاء الاصطناعي
   const inc = collectIncomeFor("p1");
   gameState.turn += 1;
   runAITurn();
@@ -422,7 +452,6 @@ function handleNextTurn() {
   renderAll();
 }
 
-// ربط الأحداث
 document.getElementById("next-turn-btn").addEventListener("click", handleNextTurn);
 
 document.getElementById("reset-btn").addEventListener("click", () => {
@@ -443,6 +472,8 @@ document.getElementById("lang-select").addEventListener("change", (e) => {
   renderAll();
 });
 
-// تشغيل اللعبة عند الفتح
+document.getElementById("search-country")?.addEventListener("input", renderMap);
+document.getElementById("filter-owner")?.addEventListener("change", renderMap);
+
 loadProgress();
 renderAll();
